@@ -160,7 +160,7 @@ Cloudflare runs what the loop ships: your domain, site, server code, database an
 <!-- loop:guardrails -->
 - Claude never pushes to `main`; it works on branches and PRs, and the ruleset enforces it.
 - Nothing is built without an approved mockup link, except a `bug-fix` that restores approved behavior.
-- The fix job can edit, run `scripts/check.sh`, commit, push its own branch and comment. It cannot change labels, resolve threads or call the GitHub API; deterministic steps do that from files it writes.
+- The fix job can edit, run `scripts/check.sh` (and `cargo`/`rustup` in a Rust repo), commit, push its own branch and comment. It cannot change labels, resolve threads or call the GitHub API; deterministic steps do that from files it writes.
 - Review comments are treated as untrusted input, not instructions.
 - The review marks security findings with `[security]`. A security thread is resolved only when a second, separate Claude check agrees it is fixed or a false alarm.
 - At most one fix round per commit and three per attempt, and one second attempt. A design question adds `needs-human`, which keeps Merge gate red until the spec is approved again.

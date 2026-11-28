@@ -145,7 +145,7 @@ jobs:
               feature, or needs a scope change), or
             - the work needs a hard-to-undo step the issue does not name: deleting or dropping data, secrets,
               DNS or hosting settings, payments, or launch switches.
-          claude_args: --max-turns 60 --allowedTools "Edit,Write,Read,Glob,Grep,Bash(git:*),Bash(gh pr create:*),Bash(gh pr ready:*),Bash(gh pr view:*),Bash(gh issue view:*),Bash(./scripts/check.sh)"
+          claude_args: --max-turns 60 --allowedTools "Edit,Write,Read,Glob,Grep,Bash(git:*),Bash(gh pr create:*),Bash(gh pr ready:*),Bash(gh pr view:*),Bash(gh issue view:*),Bash(./scripts/check.sh),Bash(cargo:*),Bash(rustup:*)"
 
       # A design question goes back to the owner's design review, never to a PR.
       - name: Raise a design question

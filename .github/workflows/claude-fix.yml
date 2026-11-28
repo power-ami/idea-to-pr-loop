@@ -205,7 +205,7 @@ jobs:
               fix needs a hard-to-undo step the issue does not name (deleting data, secrets, DNS or hosting settings,
               payments, launch switches). Everything else, decide yourself.
             ${{ steps.round.outputs.round == '3' && format('This is the last automatic round. Also write {0}/open-threads.md: for each thread you are leaving unresolved, one plain line on what the reviewer wants and why it is not settled. If nothing is left open, leave the file empty.', env.OUT) || '' }}
-          claude_args: --max-turns 60 --allowedTools "Edit,Write,Read,Glob,Grep,Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git add:*),Bash(git commit:*),Bash(git push origin HEAD),Bash(./scripts/check.sh),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*)"
+          claude_args: --max-turns 60 --allowedTools "Edit,Write,Read,Glob,Grep,Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git add:*),Bash(git commit:*),Bash(git push origin HEAD),Bash(./scripts/check.sh),Bash(cargo:*),Bash(rustup:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*)"
 
       # Security threads Claude says it handled get a second, separate look before they can be resolved.
       - name: List security threads Claude handled

@@ -24,7 +24,18 @@ GitHub's runner image already has current .NET SDKs, Java, PHP with Composer, Ru
 
 Pin versions with the version files. That is what keeps a laptop, CI and Claude on the same toolchain.
 
-The step installs tools only. Installing the repo's own packages (`pnpm install`, `pip install -r requirements.txt`, `dotnet restore`) belongs in `scripts/check.sh`, because Claude's workflows may run that script and nothing else.
+The step installs tools only. Installing the repo's own packages (`pnpm install`, `pip install -r requirements.txt`, `dotnet restore`) belongs in `scripts/check.sh`, because Claude's workflows may run that script and, for Rust, `cargo` and `rustup`, and nothing else.
+
+### Rust
+
+Rust needs a little more than the table says, because a Rust step is usually the slow, heavy part of a project and is often built for more than one place (natively and to WebAssembly for the browser).
+
+- **Pin the version.** Add `rust-toolchain.toml` at the root with an exact `channel` (for example `"1.97.0"`), the `targets` you build for (for example `wasm32-unknown-unknown`) and `profile = "minimal"`. rustup, which is on GitHub's runner image, installs it on first use. Bump it on purpose, in its own pull request.
+- **Use a workspace.** Put a `Cargo.toml` with `[workspace]` at the root and one crate per compiled step under it, with one `Cargo.lock` and one `target/`. The next heavy step then becomes a new member, not a new build setup.
+- **Put it in `scripts/check.sh`.** At least `cargo test --workspace --locked`, and the build for every target you ship (for example `cargo build --release --locked --target wasm32-unknown-unknown`). Make a failed Rust build fail the script. A site build that quietly falls back to a slower path when Rust fails will ship without it, with every check green.
+- **Keep the slow code checked against the reference.** When a Rust step replaces a slower one (for example a Python model), keep the slower one as the reference and have CI compare the two over a grid of inputs.
+- **Claude may run `cargo` and `rustup`.** The build and fix workflows allow them next to `./scripts/check.sh`, so Claude can run one crate's tests while it works instead of the whole script each time.
+- **Caches.** The shared step caches `~/.cargo/registry`, `~/.cargo/git` and `target/`, keyed on `Cargo.lock`. A cold Rust build can take many minutes, and on a private repo every one of them is billed.
 
 ### Adding a tool that is not listed
 
@@ -51,4 +62,14 @@ To run the checks locally, install the versions in the repo's version files, the
 
 ### Self-hosted runners
 
-If builds must run inside your own network, change `runs-on: ubuntu-latest` in the workflows to your runner's label. The shared toolchain step works there as long as the runner can download tools, or already has them.
+If builds must run inside your own network, or GitHub-hosted minutes cost too much on a private repo, change `runs-on: ubuntu-latest` in the workflows to your runner's label. The shared toolchain step works there as long as the runner can download tools, or already has them.
+
+The Claude build, fix and review jobs are the best ones to move first: they spend most of their time waiting on the model, so they need little CPU, and they make up most of a busy repo's minutes. Keep Deploy (it holds your hosting secrets) and the Merge gate (it must post even when your machine is off) on GitHub, along with macOS and Windows builds. Using a repository variable for the label, for example `runs-on: ${{ vars.CLAUDE_RUNNER || 'ubuntu-latest' }}`, lets you switch back in one step.
+
+A self-hosted runner runs Claude with a shell, and third-party packages, on your machine, with the repo's secrets. Set it up for that:
+- Private repos only, in a runner group limited to the loop's repos. Require approval for fork pull requests.
+- A separate operating-system user with no access to your other services, and one fresh container per job (ephemeral just-in-time runners), so nothing one job leaves behind reaches the next.
+- Outbound network only, with no access to the machine's other ports or your local network.
+- An image that already has what the jobs need: Node, Python, `gh`, `jq`, browser libraries if you run Playwright, and rustup with your `rust-toolchain.toml` targets if you build Rust. Use an Ubuntu LTS base that `actions/setup-python` has prebuilt Pythons for.
+- For Rust, keep the cargo registry and an sccache directory on a size-capped volume that every job mounts. A fresh container per job otherwise throws away the cache that makes Rust builds fast.
+- Low priority if the machine does other work, so builds never slow it down.

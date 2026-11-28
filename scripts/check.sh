@@ -9,4 +9,5 @@ echo "TODO: replace this with your install, lint, typecheck, build and test comm
 #   pnpm install --frozen-lockfile && pnpm lint && pnpm -r typecheck && pnpm test
 #   npm ci && npm run lint && npm test
 #   pip install -r requirements.txt && ruff check . && pytest
+#   cargo fmt --all --check && cargo clippy --workspace --locked -- -D warnings && cargo test --workspace --locked
 exit 1

@@ -24,13 +24,13 @@ GitHub's runner image already has current .NET SDKs, Java, PHP with Composer, Ru
 
 Pin versions with the version files. That is what keeps a laptop, CI and Claude on the same toolchain.
 
-The step installs tools only. Installing the repo's own packages (`pnpm install`, `pip install -r requirements.txt`, `dotnet restore`) belongs in `scripts/check.sh`, because Claude's workflows may run that script and, for Rust, `cargo` and `rustup`, and nothing else.
+The step installs tools only. Installing the repo's own packages (`pnpm install`, `pip install -r requirements.txt`, `dotnet restore`) belongs in `scripts/check.sh`, because Claude's workflows may run that script, plus `cargo` and `rustup` in Rust repos, and nothing else.
 
 ### Rust
 
 Rust needs a little more than the table says, because a Rust step is usually the slow, heavy part of a project and is often built for more than one place (natively and to WebAssembly for the browser).
 
-- **Pin the version.** Add `rust-toolchain.toml` at the root with an exact `channel` (for example `"1.97.0"`), the `targets` you build for (for example `wasm32-unknown-unknown`) and `profile = "minimal"`. rustup, which is on GitHub's runner image, installs it on first use. Bump it on purpose, in its own pull request.
+- **Pin the version.** Add `rust-toolchain.toml` at the root with an exact `channel` (for example `"1.97.0"`), the `targets` you build for (for example `wasm32-unknown-unknown`), `profile = "minimal"` and `components = ["rustfmt", "clippy"]` (the minimal profile has only `rustc`, `rust-std` and `cargo`, and the `cargo fmt` and `cargo clippy` checks need the other two). rustup, which is on GitHub's runner image, installs it on first use. Bump it on purpose, in its own pull request.
 - **Use a workspace.** Put a `Cargo.toml` with `[workspace]` at the root and one crate per compiled step under it, with one `Cargo.lock` and one `target/`. The next heavy step then becomes a new member, not a new build setup.
 - **Put it in `scripts/check.sh`.** At least `cargo test --workspace --locked`, and the build for every target you ship (for example `cargo build --release --locked --target wasm32-unknown-unknown`). Make a failed Rust build fail the script. A site build that quietly falls back to a slower path when Rust fails will ship without it, with every check green.
 - **Keep the slow code checked against the reference.** When a Rust step replaces a slower one (for example a Python model), keep the slower one as the reference and have CI compare the two over a grid of inputs.
